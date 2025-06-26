@@ -34,6 +34,7 @@ import { PaymentManagement } from "@/components/payment-management"
 import { BnbManagement } from "@/components/bnb-management"
 import { ReviewModeration } from "@/components/review-moderation"
 import { SystemSettings } from "@/components/system-settings"
+import { ProfileSettings } from "@/components/profile-settings"
 
 interface DashboardLayoutProps {
   user: {
@@ -49,6 +50,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ user, onLogout }: DashboardLayoutProps) {
   const [activeSection, setActiveSection] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
+  const [showProfileSettings, setShowProfileSettings] = useState(false)
 
   const isAdmin = user.role === 1
   const isCustomerCare = user.role === 2
@@ -143,7 +145,10 @@ export function DashboardLayout({ user, onLogout }: DashboardLayoutProps) {
               <DropdownMenuContent align="end" className="w-56 border-secondary-200">
                 <DropdownMenuLabel className="text-secondary-700">My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-secondary-700 hover:bg-primary-50">
+                <DropdownMenuItem
+                  onClick={() => setShowProfileSettings(true)}
+                  className="text-secondary-700 hover:bg-primary-50"
+                >
                   <User className="mr-2 h-4 w-4" />
                   Profile Settings
                 </DropdownMenuItem>
@@ -190,6 +195,8 @@ export function DashboardLayout({ user, onLogout }: DashboardLayoutProps) {
         {/* Main Content */}
         <main className="flex-1 p-6 animate-fade-in">{renderContent()}</main>
       </div>
+      {/* Profile Settings Modal */}
+      <ProfileSettings user={user} isOpen={showProfileSettings} onClose={() => setShowProfileSettings(false)} />
     </div>
   )
 }
