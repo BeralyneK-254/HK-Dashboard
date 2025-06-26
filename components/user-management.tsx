@@ -29,6 +29,21 @@ export function UserManagement({ userRole }: UserManagementProps) {
   const [selectedUser, setSelectedUser] = useState<any>(null)
 
   const isAdmin = userRole === 1
+  const isCustomerCare = userRole === 2
+
+  // Customer Care sees limited user information (no financial data)
+  const getFilteredUserData = (user: any) => {
+    if (isCustomerCare) {
+      // Remove sensitive financial information for Customer Care
+      const { totalSpent, totalEarned, ...safeUserData } = user
+      return {
+        ...safeUserData,
+        // Replace with generic activity indicators
+        activityLevel: user.totalBookings > 10 ? "High" : user.totalBookings > 5 ? "Medium" : "Low",
+      }
+    }
+    return user // Admin sees everything
+  }
 
   const mockUsers = [
     {
@@ -43,7 +58,7 @@ export function UserManagement({ userRole }: UserManagementProps) {
       joinDate: "2024-01-15",
       lastActive: "2024-01-20",
       totalBookings: 12,
-      totalSpent: "KSh 45,000",
+      totalSpent: "KSh 45,000", // Admin only
     },
     {
       id: 2,
@@ -87,7 +102,7 @@ export function UserManagement({ userRole }: UserManagementProps) {
       totalBookings: 3,
       totalSpent: "KSh 8,500",
     },
-  ]
+  ].map(getFilteredUserData)
 
   const filteredUsers = mockUsers.filter((user) => {
     const matchesSearch =
@@ -142,7 +157,9 @@ export function UserManagement({ userRole }: UserManagementProps) {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-slate-900">User Management</h1>
-        <p className="text-slate-600 mt-2">Manage and monitor all platform users</p>
+        <p className="text-slate-600 mt-2">
+          {isAdmin ? "Manage and monitor all platform users" : "View user information and provide support"}
+        </p>
       </div>
 
       {/* Filters */}
@@ -274,12 +291,14 @@ export function UserManagement({ userRole }: UserManagementProps) {
         </CardContent>
       </Card>
 
-      {/* User Details Modal */}
+      {/* User Details Modal - Different information based on role */}
       <Dialog open={!!selectedUser} onOpenChange={() => setSelectedUser(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>User Details</DialogTitle>
-            <DialogDescription>Complete information about {selectedUser?.name}</DialogDescription>
+            <DialogDescription>
+              {isAdmin ? "Complete information about" : "Support information for"} {selectedUser?.name}
+            </DialogDescription>
           </DialogHeader>
           {selectedUser && (
             <div className="space-y-6">
@@ -305,7 +324,9 @@ export function UserManagement({ userRole }: UserManagementProps) {
                   </div>
                 </div>
                 <div>
-                  <h4 className="font-medium text-slate-900 mb-2">Activity Summary</h4>
+                  <h4 className="font-medium text-slate-900 mb-2">
+                    {isAdmin ? "Financial Summary" : "Activity Summary"}
+                  </h4>
                   <div className="space-y-2 text-sm">
                     <div>
                       <span className="text-slate-500">Join Date:</span> {selectedUser.joinDate}
@@ -313,20 +334,42 @@ export function UserManagement({ userRole }: UserManagementProps) {
                     <div>
                       <span className="text-slate-500">Last Active:</span> {selectedUser.lastActive}
                     </div>
-                    {selectedUser.totalBookings && (
-                      <div>
-                        <span className="text-slate-500">Total Bookings:</span> {selectedUser.totalBookings}
-                      </div>
-                    )}
-                    {selectedUser.totalSpent && (
-                      <div>
-                        <span className="text-slate-500">Total Spent:</span> {selectedUser.totalSpent}
-                      </div>
-                    )}
-                    {selectedUser.totalEarned && (
-                      <div>
-                        <span className="text-slate-500">Total Earned:</span> {selectedUser.totalEarned}
-                      </div>
+                    {isAdmin ? (
+                      // Admin sees financial data
+                      <>
+                        {selectedUser.totalBookings && (
+                          <div>
+                            <span className="text-slate-500">Total Bookings:</span> {selectedUser.totalBookings}
+                          </div>
+                        )}
+                        {selectedUser.totalSpent && (
+                          <div>
+                            <span className="text-slate-500">Total Spent:</span> {selectedUser.totalSpent}
+                          </div>
+                        )}
+                        {selectedUser.totalEarned && (
+                          <div>
+                            <span className="text-slate-500">Total Earned:</span> {selectedUser.totalEarned}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      // Customer Care sees activity level only
+                      <>
+                        {selectedUser.totalBookings && (
+                          <div>
+                            <span className="text-slate-500">Total Bookings:</span> {selectedUser.totalBookings}
+                          </div>
+                        )}
+                        {selectedUser.activityLevel && (
+                          <div>
+                            <span className="text-slate-500">Activity Level:</span>
+                            <Badge variant="outline" className="ml-2">
+                              {selectedUser.activityLevel}
+                            </Badge>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

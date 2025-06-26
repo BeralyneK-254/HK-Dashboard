@@ -28,6 +28,7 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
   const [selectedBooking, setSelectedBooking] = useState<any>(null)
 
   const isAdmin = userRole === 1
+  const isCustomerCare = userRole === 2
 
   const mockBookings = [
     {
@@ -139,7 +140,9 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-slate-900">Booking Management</h1>
-        <p className="text-slate-600 mt-2">Monitor and manage all platform bookings</p>
+        <p className="text-slate-600 mt-2">
+          {isAdmin ? "Monitor and manage all platform bookings" : "View bookings and assist with customer support"}
+        </p>
       </div>
 
       {/* Filters */}
@@ -180,7 +183,11 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
       <Card className="border-0 shadow-sm">
         <CardHeader>
           <CardTitle>Bookings ({filteredBookings.length})</CardTitle>
-          <CardDescription>Complete list of platform bookings with their details and status</CardDescription>
+          <CardDescription>
+            {isAdmin
+              ? "Complete list of platform bookings with their details and status"
+              : "Booking information for customer support purposes"}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -190,9 +197,9 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
                 <TableHead>Client</TableHead>
                 <TableHead>Provider</TableHead>
                 <TableHead>Service</TableHead>
-                <TableHead>Amount</TableHead>
+                {isAdmin && <TableHead>Amount</TableHead>} {/* Admin only */}
                 <TableHead>Status</TableHead>
-                <TableHead>Payment</TableHead>
+                {isAdmin && <TableHead>Payment</TableHead>} {/* Admin only */}
                 <TableHead>Service Date</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -219,9 +226,9 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
                       {booking.bnbName && <div className="text-sm text-slate-500">@ {booking.bnbName}</div>}
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium">{booking.amount}</TableCell>
+                  {isAdmin && <TableCell className="font-medium">{booking.amount}</TableCell>}
                   <TableCell>{getStatusBadge(booking.status)}</TableCell>
-                  <TableCell>{getPaymentStatusBadge(booking.paymentStatus)}</TableCell>
+                  {isAdmin && <TableCell>{getPaymentStatusBadge(booking.paymentStatus)}</TableCell>}
                   <TableCell className="text-sm text-slate-600">{booking.serviceDate}</TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -240,12 +247,12 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
                           <MessageSquare className="mr-2 h-4 w-4" />
                           View Chat History
                         </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <FileText className="mr-2 h-4 w-4" />
-                          Generate Invoice
-                        </DropdownMenuItem>
                         {isAdmin && (
                           <>
+                            <DropdownMenuItem>
+                              <FileText className="mr-2 h-4 w-4" />
+                              Generate Invoice
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem>
                               <RefreshCw className="mr-2 h-4 w-4" />
@@ -267,12 +274,14 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
         </CardContent>
       </Card>
 
-      {/* Booking Details Modal */}
+      {/* Booking Details Modal - Hide financial info from Customer Care */}
       <Dialog open={!!selectedBooking} onOpenChange={() => setSelectedBooking(null)}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Booking Details - {selectedBooking?.id}</DialogTitle>
-            <DialogDescription>Complete information about this booking</DialogDescription>
+            <DialogDescription>
+              {isAdmin ? "Complete information about this booking" : "Support information for this booking"}
+            </DialogDescription>
           </DialogHeader>
           {selectedBooking && (
             <div className="space-y-6">
@@ -308,9 +317,11 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
                     <div>
                       <span className="text-slate-500">Service:</span> {selectedBooking.service}
                     </div>
-                    <div>
-                      <span className="text-slate-500">Amount:</span> {selectedBooking.amount}
-                    </div>
+                    {isAdmin && (
+                      <div>
+                        <span className="text-slate-500">Amount:</span> {selectedBooking.amount}
+                      </div>
+                    )}
                     <div>
                       <span className="text-slate-500">Service Date:</span> {selectedBooking.serviceDate}
                     </div>
@@ -322,10 +333,12 @@ export function BookingManagement({ userRole }: BookingManagementProps) {
                     <div>
                       <span className="text-slate-500">Status:</span> {getStatusBadge(selectedBooking.status)}
                     </div>
-                    <div>
-                      <span className="text-slate-500">Payment:</span>{" "}
-                      {getPaymentStatusBadge(selectedBooking.paymentStatus)}
-                    </div>
+                    {isAdmin && (
+                      <div>
+                        <span className="text-slate-500">Payment:</span>{" "}
+                        {getPaymentStatusBadge(selectedBooking.paymentStatus)}
+                      </div>
+                    )}
                     <div>
                       <span className="text-slate-500">Created:</span> {selectedBooking.createdAt}
                     </div>
