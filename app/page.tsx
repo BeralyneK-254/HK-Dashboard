@@ -18,49 +18,54 @@ export default function Home() {
   const [user, setUser] = useState(mockUser)
   const [isLoading, setIsLoading] = useState(true)
 
-  // Check for existing session on component mount
+  // Check for stored authentication on component mount
   useEffect(() => {
-    const savedAuth = localStorage.getItem("hookup_auth")
-    const savedUser = localStorage.getItem("hookup_user")
-
-    if (savedAuth === "true" && savedUser) {
+    const checkAuth = () => {
       try {
-        const parsedUser = JSON.parse(savedUser)
-        setUser(parsedUser)
-        setIsAuthenticated(true)
+        const storedAuth = localStorage.getItem("hookup_auth")
+        if (storedAuth) {
+          const authData = JSON.parse(storedAuth)
+          setUser(authData.user)
+          setIsAuthenticated(true)
+        }
       } catch (error) {
-        console.error("Error parsing saved user data:", error)
+        console.error("Error checking authentication:", error)
         localStorage.removeItem("hookup_auth")
-        localStorage.removeItem("hookup_user")
+      } finally {
+        setIsLoading(false)
       }
     }
-    setIsLoading(false)
+
+    checkAuth()
   }, [])
 
   const handleLogin = (userData: any) => {
     setUser(userData)
     setIsAuthenticated(true)
-    // Save to localStorage for persistence
-    localStorage.setItem("hookup_auth", "true")
-    localStorage.setItem("hookup_user", JSON.stringify(userData))
+
+    // Store authentication data in localStorage
+    const authData = {
+      user: userData,
+      timestamp: Date.now(),
+      expiresIn: 24 * 60 * 60 * 1000, // 24 hours
+    }
+    localStorage.setItem("hookup_auth", JSON.stringify(authData))
   }
 
   const handleLogout = () => {
     setIsAuthenticated(false)
     setUser(mockUser)
-    // Clear localStorage
+
+    // Clear stored authentication data
     localStorage.removeItem("hookup_auth")
-    localStorage.removeItem("hookup_user")
   }
 
-  // Show loading state while checking authentication
+  // Show loading spinner while checking authentication
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-tech flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 bg-gradient-primary rounded-2xl flex items-center justify-center mb-4 mx-auto">
-            <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          </div>
+          <div className="w-16 h-16 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-white text-lg">Loading...</p>
         </div>
       </div>
@@ -71,5 +76,5 @@ export default function Home() {
     return <LoginPage onLogin={handleLogin} />
   }
 
-  return <DashboardLayout user={user} onLogout={handleLogout} />
+  return <DashboardLayout user={user} onLogout={handleLogout} onUserUpdate={setUser} />
 }

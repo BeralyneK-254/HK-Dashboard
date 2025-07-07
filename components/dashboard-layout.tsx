@@ -45,9 +45,10 @@ interface DashboardLayoutProps {
     roleName: string
   }
   onLogout: () => void
+  onUserUpdate: (user: any) => void
 }
 
-export function DashboardLayout({ user, onLogout }: DashboardLayoutProps) {
+export function DashboardLayout({ user, onLogout, onUserUpdate }: DashboardLayoutProps) {
   const [activeSection, setActiveSection] = useState("overview")
   const [searchQuery, setSearchQuery] = useState("")
   const [showProfileSettings, setShowProfileSettings] = useState(false)
@@ -66,6 +67,18 @@ export function DashboardLayout({ user, onLogout }: DashboardLayoutProps) {
   ]
 
   const filteredNavItems = navigationItems.filter((item) => item.roles.includes(user.role))
+
+  const handleProfileUpdate = (updatedUser: any) => {
+    onUserUpdate(updatedUser)
+
+    // Update localStorage with new user data
+    const storedAuth = localStorage.getItem("hookup_auth")
+    if (storedAuth) {
+      const authData = JSON.parse(storedAuth)
+      authData.user = updatedUser
+      localStorage.setItem("hookup_auth", JSON.stringify(authData))
+    }
+  }
 
   const renderContent = () => {
     switch (activeSection) {
@@ -147,13 +160,13 @@ export function DashboardLayout({ user, onLogout }: DashboardLayoutProps) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => setShowProfileSettings(true)}
-                  className="text-secondary-700 hover:bg-primary-50"
+                  className="text-secondary-700 hover:bg-primary-50 cursor-pointer"
                 >
                   <User className="mr-2 h-4 w-4" />
                   Profile Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onLogout} className="text-accent-600 hover:bg-accent-50">
+                <DropdownMenuItem onClick={onLogout} className="text-accent-600 hover:bg-accent-50 cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
                   Sign Out
                 </DropdownMenuItem>
@@ -195,8 +208,14 @@ export function DashboardLayout({ user, onLogout }: DashboardLayoutProps) {
         {/* Main Content */}
         <main className="flex-1 p-6 animate-fade-in">{renderContent()}</main>
       </div>
+
       {/* Profile Settings Modal */}
-      <ProfileSettings user={user} isOpen={showProfileSettings} onClose={() => setShowProfileSettings(false)} />
+      <ProfileSettings
+        user={user}
+        isOpen={showProfileSettings}
+        onClose={() => setShowProfileSettings(false)}
+        onUserUpdate={handleProfileUpdate}
+      />
     </div>
   )
 }

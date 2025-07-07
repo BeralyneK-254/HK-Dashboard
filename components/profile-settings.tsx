@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Separator } from "@/components/ui/separator"
+import { toast } from "@/hooks/use-toast"
 import {
   User,
   Mail,
@@ -45,9 +46,10 @@ interface ProfileSettingsProps {
   }
   isOpen: boolean
   onClose: () => void
+  onUserUpdate: (user: any) => void
 }
 
-export function ProfileSettings({ user, isOpen, onClose }: ProfileSettingsProps) {
+export function ProfileSettings({ user, isOpen, onClose, onUserUpdate }: ProfileSettingsProps) {
   const [activeTab, setActiveTab] = useState("profile")
   const [isLoading, setIsLoading] = useState(false)
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
@@ -111,26 +113,70 @@ export function ProfileSettings({ user, isOpen, onClose }: ProfileSettingsProps)
 
   const handleSaveProfile = async () => {
     setIsLoading(true)
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setIsLoading(false)
-    // Show success message
+    try {
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+
+      // Update user data
+      const updatedUser = {
+        ...user,
+        name: `${profileData.firstName} ${profileData.lastName}`,
+        email: profileData.email,
+      }
+
+      // Call the parent update function
+      onUserUpdate(updatedUser)
+
+      toast({
+        title: "Profile Updated",
+        description: "Your profile has been updated successfully",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update profile",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleChangePassword = async () => {
     if (securitySettings.newPassword !== securitySettings.confirmPassword) {
-      return // Show error
+      toast({
+        title: "Error",
+        description: "New passwords do not match",
+        variant: "destructive",
+      })
+      return
     }
+
     setIsLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setIsLoading(false)
-    // Clear password fields
-    setSecuritySettings((prev) => ({
-      ...prev,
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    }))
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+
+      // Clear password fields
+      setSecuritySettings((prev) => ({
+        ...prev,
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      }))
+
+      toast({
+        title: "Password Updated",
+        description: "Your password has been changed successfully",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to change password",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const getRoleIcon = () => {

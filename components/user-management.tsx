@@ -14,10 +14,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +32,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/hooks/use-toast"
 import {
   Search,
@@ -38,7 +45,10 @@ import {
   CheckCircle,
   Phone,
   Mail,
+  Save,
+  RefreshCw,
   UserCheck,
+  Shield,
   AlertTriangle,
 } from "lucide-react"
 
@@ -46,22 +56,39 @@ interface UserManagementProps {
   userRole: number
 }
 
+interface User {
+  id: number
+  name: string
+  email: string
+  phone: string
+  role: number
+  roleName: string
+  status: string
+  verified: boolean
+  joinDate: string
+  lastActive: string
+  totalBookings?: number
+  totalSpent?: string
+  totalEarned?: string
+  totalProperties?: number
+  activityLevel?: string
+}
+
 export function UserManagement({ userRole }: UserManagementProps) {
   const [searchQuery, setSearchQuery] = useState("")
   const [roleFilter, setRoleFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
-  const [selectedUser, setSelectedUser] = useState<any>(null)
-  const [editingUser, setEditingUser] = useState<any>(null)
-  const [suspendingUser, setSuspendingUser] = useState<any>(null)
+  const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [suspendingUser, setSuspendingUser] = useState<User | null>(null)
+  const [verifyingUser, setVerifyingUser] = useState<{ user: User; type: "email" | "phone" } | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
   const [suspendReason, setSuspendReason] = useState("")
-  const [verifyingUser, setVerifyingUser] = useState<any>(null)
-  const [verificationType, setVerificationType] = useState<"email" | "phone" | null>(null)
 
   const isAdmin = userRole === 1
-  const isCustomerCare = userRole === 2
 
-  // Mock users data with more realistic information
-  const [users, setUsers] = useState([
+  // Mock users data
+  const [users, setUsers] = useState<User[]>([
     {
       id: 1,
       name: "Alice Johnson",
@@ -71,8 +98,6 @@ export function UserManagement({ userRole }: UserManagementProps) {
       roleName: "Client",
       status: "active",
       verified: true,
-      emailVerified: true,
-      phoneVerified: true,
       joinDate: "2024-01-15",
       lastActive: "2024-01-20",
       totalBookings: 12,
@@ -87,8 +112,6 @@ export function UserManagement({ userRole }: UserManagementProps) {
       roleName: "Service Provider",
       status: "active",
       verified: true,
-      emailVerified: true,
-      phoneVerified: false,
       joinDate: "2024-01-10",
       lastActive: "2024-01-20",
       totalBookings: 28,
@@ -103,8 +126,6 @@ export function UserManagement({ userRole }: UserManagementProps) {
       roleName: "BnB Owner",
       status: "pending",
       verified: false,
-      emailVerified: false,
-      phoneVerified: true,
       joinDate: "2024-01-18",
       lastActive: "2024-01-19",
       totalProperties: 2,
@@ -119,23 +140,25 @@ export function UserManagement({ userRole }: UserManagementProps) {
       roleName: "Client",
       status: "suspended",
       verified: true,
-      emailVerified: true,
-      phoneVerified: true,
       joinDate: "2024-01-05",
       lastActive: "2024-01-15",
       totalBookings: 3,
       totalSpent: "KSh 8,500",
-      suspendReason: "Multiple booking violations",
     },
   ])
 
-  // Filter users based on role permissions
-  const getFilteredUserData = (user: any) => {
-    if (isCustomerCare) {
+  const getFilteredUserData = (user: User) => {
+    if (!isAdmin) {
+      // Remove sensitive financial information for Customer Care
       const { totalSpent, totalEarned, ...safeUserData } = user
       return {
         ...safeUserData,
-        activityLevel: user.totalBookings > 10 ? "High" : user.totalBookings > 5 ? "Medium" : "Low",
+        activityLevel:
+          user.totalBookings && user.totalBookings > 10
+            ? "High"
+            : user.totalBookings && user.totalBookings > 5
+              ? "Medium"
+              : "Low",
       }
     }
     return user
@@ -152,76 +175,107 @@ export function UserManagement({ userRole }: UserManagementProps) {
     return matchesSearch && matchesRole && matchesStatus
   })
 
-  // Handle user actions
-  const handleEditUser = (user: any) => {
-    setEditingUser({ ...user })
+  const handleEditUser = async (updatedUser: User) => {
+    setIsLoading(true)
+    try {
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      // Update users array
+      setUsers((prev) => prev.map((user) => (user.id === updatedUser.id ? { ...user, ...updatedUser } : user)))
+
+      toast({
+        title: "Success",
+        description: "User details updated successfully",
+      })
+
+      setEditingUser(null)
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update user details",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  const handleSaveUser = () => {
-    if (!editingUser) return
+  const handleSuspendUser = async (user: User, reason: string) => {
+    setIsLoading(true)
+    try {
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000))
 
-    setUsers((prevUsers) => prevUsers.map((user) => (user.id === editingUser.id ? { ...user, ...editingUser } : user)))
+      // Update user status
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, status: "suspended" } : u)))
 
-    toast({
-      title: "User Updated",
-      description: `${editingUser.name}'s profile has been updated successfully.`,
-    })
+      toast({
+        title: "User Suspended",
+        description: `${user.name} has been suspended successfully`,
+      })
 
-    setEditingUser(null)
+      setSuspendingUser(null)
+      setSuspendReason("")
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to suspend user",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  const handleSuspendUser = () => {
-    if (!suspendingUser || !suspendReason.trim()) return
+  const handleVerifyUser = async (user: User, type: "email" | "phone") => {
+    setIsLoading(true)
+    try {
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000))
 
-    setUsers((prevUsers) =>
-      prevUsers.map((user) =>
-        user.id === suspendingUser.id ? { ...user, status: "suspended", suspendReason: suspendReason.trim() } : user,
-      ),
-    )
+      // Update user verification status
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, verified: true } : u)))
 
-    toast({
-      title: "User Suspended",
-      description: `${suspendingUser.name} has been suspended.`,
-      variant: "destructive",
-    })
+      toast({
+        title: "Verification Complete",
+        description: `${user.name}'s ${type} has been verified successfully`,
+      })
 
-    setSuspendingUser(null)
-    setSuspendReason("")
+      setVerifyingUser(null)
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: `Failed to verify ${type}`,
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  const handleVerifyUser = () => {
-    if (!verifyingUser || !verificationType) return
+  const handleActivateUser = async (user: User) => {
+    setIsLoading(true)
+    try {
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000))
 
-    setUsers((prevUsers) =>
-      prevUsers.map((user) =>
-        user.id === verifyingUser.id
-          ? {
-              ...user,
-              [verificationType === "email" ? "emailVerified" : "phoneVerified"]: true,
-              verified: true,
-            }
-          : user,
-      ),
-    )
+      // Update user status
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, status: "active" } : u)))
 
-    toast({
-      title: "Verification Complete",
-      description: `${verifyingUser.name}'s ${verificationType} has been verified.`,
-    })
-
-    setVerifyingUser(null)
-    setVerificationType(null)
-  }
-
-  const handleActivateUser = (user: any) => {
-    setUsers((prevUsers) =>
-      prevUsers.map((u) => (u.id === user.id ? { ...u, status: "active", suspendReason: undefined } : u)),
-    )
-
-    toast({
-      title: "User Activated",
-      description: `${user.name} has been reactivated.`,
-    })
+      toast({
+        title: "User Activated",
+        description: `${user.name} has been activated successfully`,
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to activate user",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const getStatusBadge = (status: string) => {
@@ -347,18 +401,11 @@ export function UserManagement({ userRole }: UserManagementProps) {
                   <TableCell>{getRoleBadge(user.roleName)}</TableCell>
                   <TableCell>{getStatusBadge(user.status)}</TableCell>
                   <TableCell>
-                    <div className="flex items-center space-x-1">
-                      {user.emailVerified ? (
-                        <CheckCircle className="w-4 h-4 text-green-600" title="Email verified" />
-                      ) : (
-                        <div className="w-4 h-4 rounded-full border-2 border-slate-300" title="Email not verified" />
-                      )}
-                      {user.phoneVerified ? (
-                        <CheckCircle className="w-4 h-4 text-green-600" title="Phone verified" />
-                      ) : (
-                        <div className="w-4 h-4 rounded-full border-2 border-slate-300" title="Phone not verified" />
-                      )}
-                    </div>
+                    {user.verified ? (
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                    ) : (
+                      <div className="w-4 h-4 rounded-full border-2 border-slate-300" />
+                    )}
                   </TableCell>
                   <TableCell className="text-sm text-slate-600">{user.joinDate}</TableCell>
                   <TableCell className="text-sm text-slate-600">{user.lastActive}</TableCell>
@@ -377,34 +424,24 @@ export function UserManagement({ userRole }: UserManagementProps) {
                         </DropdownMenuItem>
                         {isAdmin && (
                           <>
-                            <DropdownMenuItem onClick={() => handleEditUser(user)}>
+                            <DropdownMenuItem onClick={() => setEditingUser(user)}>
                               <Edit className="mr-2 h-4 w-4" />
                               Edit Profile
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            {!user.emailVerified && (
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setVerifyingUser(user)
-                                  setVerificationType("email")
-                                }}
-                              >
-                                <Mail className="mr-2 h-4 w-4" />
-                                Verify Email
-                              </DropdownMenuItem>
+                            {!user.verified && (
+                              <>
+                                <DropdownMenuItem onClick={() => setVerifyingUser({ user, type: "phone" })}>
+                                  <Phone className="mr-2 h-4 w-4" />
+                                  Verify Phone
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setVerifyingUser({ user, type: "email" })}>
+                                  <Mail className="mr-2 h-4 w-4" />
+                                  Verify Email
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                              </>
                             )}
-                            {!user.phoneVerified && (
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setVerifyingUser(user)
-                                  setVerificationType("phone")
-                                }}
-                              >
-                                <Phone className="mr-2 h-4 w-4" />
-                                Verify Phone
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuSeparator />
                             {user.status === "suspended" ? (
                               <DropdownMenuItem onClick={() => handleActivateUser(user)} className="text-green-600">
                                 <UserCheck className="mr-2 h-4 w-4" />
@@ -448,11 +485,9 @@ export function UserManagement({ userRole }: UserManagementProps) {
                     </div>
                     <div>
                       <span className="text-slate-500">Email:</span> {selectedUser.email}
-                      {selectedUser.emailVerified && <CheckCircle className="inline w-4 h-4 ml-1 text-green-600" />}
                     </div>
                     <div>
                       <span className="text-slate-500">Phone:</span> {selectedUser.phone}
-                      {selectedUser.phoneVerified && <CheckCircle className="inline w-4 h-4 ml-1 text-green-600" />}
                     </div>
                     <div>
                       <span className="text-slate-500">Role:</span> {selectedUser.roleName}
@@ -460,11 +495,6 @@ export function UserManagement({ userRole }: UserManagementProps) {
                     <div>
                       <span className="text-slate-500">Status:</span> {getStatusBadge(selectedUser.status)}
                     </div>
-                    {selectedUser.suspendReason && (
-                      <div>
-                        <span className="text-slate-500">Suspend Reason:</span> {selectedUser.suspendReason}
-                      </div>
-                    )}
                   </div>
                 </div>
                 <div>
@@ -523,50 +553,86 @@ export function UserManagement({ userRole }: UserManagementProps) {
 
       {/* Edit User Modal */}
       <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit User Profile</DialogTitle>
-            <DialogDescription>Update user information</DialogDescription>
+            <DialogDescription>Update user information and settings</DialogDescription>
           </DialogHeader>
           {editingUser && (
             <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="editName">Full Name</Label>
-                <Input
-                  id="editName"
-                  value={editingUser.name}
-                  onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-name">Full Name</Label>
+                  <Input
+                    id="edit-name"
+                    value={editingUser.name}
+                    onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-email">Email</Label>
+                  <Input
+                    id="edit-email"
+                    type="email"
+                    value={editingUser.email}
+                    onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="editEmail">Email</Label>
-                <Input
-                  id="editEmail"
-                  type="email"
-                  value={editingUser.email}
-                  onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="editPhone">Phone</Label>
-                <Input
-                  id="editPhone"
-                  value={editingUser.phone}
-                  onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
-                />
-              </div>
-              <div className="flex justify-end space-x-2">
-                <Button variant="outline" onClick={() => setEditingUser(null)}>
-                  Cancel
-                </Button>
-                <Button onClick={handleSaveUser}>Save Changes</Button>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-phone">Phone</Label>
+                  <Input
+                    id="edit-phone"
+                    value={editingUser.phone}
+                    onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-status">Status</Label>
+                  <Select
+                    value={editingUser.status}
+                    onValueChange={(value) => setEditingUser({ ...editingUser, status: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="suspended">Suspended</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
           )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingUser(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => editingUser && handleEditUser(editingUser)}
+              disabled={isLoading}
+              className="bg-gradient-primary hover:bg-gradient-primary/90"
+            >
+              {isLoading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Save Changes
+                </>
+              )}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Suspend User Dialog */}
+      {/* Suspend User Modal */}
       <AlertDialog open={!!suspendingUser} onOpenChange={() => setSuspendingUser(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -575,65 +641,70 @@ export function UserManagement({ userRole }: UserManagementProps) {
               <span>Suspend User Account</span>
             </AlertDialogTitle>
             <AlertDialogDescription>
-              You are about to suspend {suspendingUser?.name}'s account. Please provide a reason for suspension.
+              Are you sure you want to suspend {suspendingUser?.name}'s account? This action will prevent them from
+              accessing the platform.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="py-4">
-            <Label htmlFor="suspendReason">Reason for suspension</Label>
-            <Textarea
-              id="suspendReason"
-              value={suspendReason}
-              onChange={(e) => setSuspendReason(e.target.value)}
-              placeholder="Enter the reason for suspending this account..."
-              className="mt-2"
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="suspend-reason">Reason for suspension</Label>
+              <Textarea
+                id="suspend-reason"
+                placeholder="Please provide a reason for this suspension..."
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+              />
+            </div>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => {
-                setSuspendingUser(null)
-                setSuspendReason("")
-              }}
-            >
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setSuspendReason("")}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleSuspendUser}
-              disabled={!suspendReason.trim()}
+              onClick={() => suspendingUser && handleSuspendUser(suspendingUser, suspendReason)}
+              disabled={!suspendReason.trim() || isLoading}
               className="bg-red-600 hover:bg-red-700"
             >
-              Suspend Account
+              {isLoading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  Suspending...
+                </>
+              ) : (
+                "Suspend Account"
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Verify User Dialog */}
-      <AlertDialog
-        open={!!verifyingUser}
-        onOpenChange={() => {
-          setVerifyingUser(null)
-          setVerificationType(null)
-        }}
-      >
+      {/* Verify User Modal */}
+      <AlertDialog open={!!verifyingUser} onOpenChange={() => setVerifyingUser(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Verify User {verificationType}</AlertDialogTitle>
+            <AlertDialogTitle className="flex items-center space-x-2">
+              <Shield className="w-5 h-5 text-green-600" />
+              <span>Verify User {verifyingUser?.type === "email" ? "Email" : "Phone"}</span>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to manually verify {verifyingUser?.name}'s {verificationType}? This action will mark
-              their {verificationType} as verified in the system.
+              Are you sure you want to manually verify {verifyingUser?.user.name}'s {verifyingUser?.type}? This will
+              mark their {verifyingUser?.type} as verified in the system.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel
-              onClick={() => {
-                setVerifyingUser(null)
-                setVerificationType(null)
-              }}
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => verifyingUser && handleVerifyUser(verifyingUser.user, verifyingUser.type)}
+              disabled={isLoading}
+              className="bg-green-600 hover:bg-green-700"
             >
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleVerifyUser}>Verify {verificationType}</AlertDialogAction>
+              {isLoading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  Verifying...
+                </>
+              ) : (
+                `Verify ${verifyingUser?.type === "email" ? "Email" : "Phone"}`
+              )}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
